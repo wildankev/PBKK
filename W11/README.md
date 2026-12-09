@@ -1,24 +1,19 @@
-# Tugas Pertemuan 11 - Menerapkan Model Lanjutan ShopEase (CodeIgniter 4)
-
-Dokumentasi tugas pemrograman mingguan mata kuliah **Pemrograman Berbasis Kerangka Kerja (PBKK) Kelas C - 2026**, Departemen Teknik Informatika, Fakultas Teknologi Elektro dan Informatika Cerdas, Institut Teknologi Sepuluh Nopember Surabaya.
-
-Untuk materi kuliah dapat diakses melalui link [Model pada CI](https://fajarbaskoro.blogspot.com/2022/04/pbkk-model-pada-ci.html) dan [CRUD dalam CI](https://fajarbaskoro.blogspot.com/2021/05/crud-dalam-ci.html).  
-Tugas ini merupakan kelanjutan langsung dari proyek sebelumnya: [W10 - Landing Page ShopEase](https://github.com/wildankev/PBKK/tree/main/W10).
-
----
+# Tugas 11 - Pemrograman Berbasis Kerangka Kerja C
 
 ## Deskripsi
+Assalamualaikum Warahmatullahi Wabarakatuh,
 
-Tugas pertemuan ke-11 mengembangkan proyek **ShopEase** dari [W10](https://github.com/wildankev/PBKK/tree/main/W10) agar tidak lagi bergantung pada array statis di dalam controller, melainkan terhubung ke basis data relasional **MySQL** (`db_shopease`) melalui layer **Model** pada **CodeIgniter 4**.
+Pada kuliah pertemuan kesebelas dalam kelas Pemrograman Berbasis Kerangka Kerja kelas C,
+Saya mengembangkan aplikasi **ShopEase** dari [W10 - Landing Page ShopEase](https://github.com/wildankev/PBKK/tree/main/W10) agar seluruh data kategori dan produk tidak lagi menggunakan array statis di controller, melainkan terhubung ke basis data relasional **MySQL** (`db_shopease`) melalui lapisan **Model** pada **CodeIgniter 4**. Selain menyajikan katalog dinamis pada halaman utama, aplikasi dilengkapi halaman manajemen produk (`ProductController`) untuk menambah, mengubah, dan menghapus produk dari basis data.
 
-Fokus utama pengerjaan mencakup:
-1. Perancangan tabel relasional `categories` dan `products` pada file [`database.sql`](database.sql).
-2. Implementasi `CategoryModel` dan `ProductModel` dengan dukungan *timestamps* (`created_at`, `updated_at`) dan kueri `JOIN`.
-3. Penyajian etalase *Storefront* dinamis dari database melalui `HomeController` serta halaman manajemen produk (*Read, Create, Update, Delete*) melalui `ProductController`.
+Untuk materi kuliah dapat diakses melalui link [Model pada CI](https://fajarbaskoro.blogspot.com/2022/04/pbkk-model-pada-ci.html) dan [CRUD dalam CI](https://fajarbaskoro.blogspot.com/2021/05/crud-dalam-ci.html).
 
 ---
 
-## Struktur Proyek
+## Langkah Implementasi
+
+### 1. Struktur Proyek (`W11/`)
+Menambahkan file `database.sql`, folder `app/Models/` (`CategoryModel.php`, `ProductModel.php`), `ProductController.php`, dan tampilan `admin/products/`:
 
 ```text
 W11/
@@ -35,24 +30,21 @@ W11/
 │       ├── admin/products/ (index.php, form.php)
 │       └── frontend/ (home.php, about.php, contact.php)
 ├── assets/
-│   ├── 00_struktur_project.png
-│   ├── 01_home_dynamic_db.png
-│   ├── 02_products_list.png
-│   ├── 03_product_create_form.png
-│   └── 04_product_after_crud.png
+│   └── (tangkapan layar hasil program)
 ├── database.sql
 ├── .env
 ├── .gitignore
 └── README.md
 ```
 
-- **Screenshot Struktur Proyek**
+- **Screenshot Struktur Proyek di Code Editor**
 
   ![Struktur Proyek W11](assets/00_struktur_project.png)
 
 ---
 
-## Skema Database (`db_shopease`)
+### 2. Skema Database Relasional (`database.sql`)
+Basis data `db_shopease` dirancang dengan relasi $1:N$ antara tabel `categories` (4 kategori awal) dan `products` (5 produk awal):
 
 ```text
 +-----------------------+              +------------------------------+
@@ -70,21 +62,100 @@ W11/
                                        +------------------------------+
 ```
 
+```sql
+CREATE TABLE products (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    category_id INT NOT NULL,
+    name VARCHAR(150) NOT NULL,
+    description TEXT NULL,
+    price INT NOT NULL,
+    stock INT NOT NULL DEFAULT 0,
+    image VARCHAR(255) NULL,
+    status ENUM('active', 'inactive') NOT NULL DEFAULT 'active',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_products_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+);
+```
+
+---
+
+### 3. Implementasi Model CodeIgniter 4 (`app/Models/`)
+Dua kelas model didefinisikan dengan mengaktifkan `$useTimestamps = true` dan menentukan `$allowedFields` untuk *mass-assignment protection*:
+
+```php
+// app/Models/CategoryModel.php
+class CategoryModel extends Model
+{
+    protected $table         = 'categories';
+    protected $primaryKey    = 'id';
+    protected $returnType    = 'array';
+    protected $allowedFields = ['name', 'slug', 'description'];
+    protected $useTimestamps = true;
+    protected $createdField  = 'created_at';
+    protected $updatedField  = 'updated_at';
+}
+```
+
+Pada `ProductModel.php`, ditambahkan method `getWithCategory()` yang melakukan `JOIN` ke tabel `categories` agar nama kategori langsung tersedia pada setiap baris produk:
+
+```php
+// app/Models/ProductModel.php
+public function getWithCategory()
+{
+    return $this->select('products.*, categories.name AS category_name')
+        ->join('categories', 'categories.id = products.category_id')
+        ->orderBy('products.id', 'ASC')
+        ->findAll();
+}
+```
+
+---
+
+### 4. Integrasi Model pada Controller & Routing
+- **`HomeController::index()`:** Memanggil `CategoryModel` dan `ProductModel` (dengan filter `status = 'active'`) untuk mengisi etalase storefront secara dinamis.
+- **`ProductController.php`:** Menginisialisasi kedua model di `__construct()` dan menyediakan endpoint `/products`, `/products/create`, `/products/store`, `/products/edit/(:num)`, `/products/update/(:num)`, serta `/products/delete/(:num)` lengkap dengan validasi input:
+
+```php
+public function store()
+{
+    $rules = [
+        'category_id' => 'required|integer',
+        'name'        => 'required|min_length[2]|max_length[150]',
+        'price'       => 'required|integer|greater_than[0]',
+        'stock'       => 'required|integer|greater_than_equal_to[0]',
+        'status'      => 'required|in_list[active,inactive]',
+    ];
+
+    if (! $this->validate($rules)) {
+        return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+    }
+
+    $this->productModel->insert([
+        'category_id' => (int) $this->request->getPost('category_id'),
+        'name'        => $this->request->getPost('name'),
+        'description' => $this->request->getPost('description'),
+        'price'       => (int) $this->request->getPost('price'),
+        'stock'       => (int) $this->request->getPost('stock'),
+        'status'      => $this->request->getPost('status'),
+    ]);
+
+    return redirect()->to('/products')->with('success', 'Product berhasil ditambahkan ke database!');
+}
+```
+
 ---
 
 ## Panduan Menjalankan Aplikasi
 
-1. Aktifkan `extension=intl` pada `C:\xampp\php\php.ini` (atau gunakan flag `-d extension=intl`).
-2. Nyalakan **MySQL** di XAMPP dan import [`database.sql`](database.sql) untuk membuat `db_shopease` beserta 4 kategori dan 5 produk awal.
+1. Aktifkan `extension=intl` pada `C:\xampp\php\php.ini`.
+2. Nyalakan **MySQL** di XAMPP dan import [`database.sql`](database.sql) untuk membentuk database `db_shopease`.
 3. Jalankan server pengembangan CodeIgniter 4 dari direktori `W11/`:
    ```powershell
    C:\xampp\php\php.exe spark serve --port=8091
    ```
-   *(Atau jika `extension=intl` belum aktif di `php.ini`)*:
-   ```powershell
-   C:\xampp\php\php.exe -d extension=intl -S localhost:8091 -t public system/rewrite.php
-   ```
-4. Buka `http://localhost:8091` untuk katalog dinamis atau `http://localhost:8091/products` untuk pengelolaan produk.
+   *(Atau jika `extension=intl` belum aktif di `php.ini`: `C:\xampp\php\php.exe -d extension=intl -S localhost:8091 -t public system/rewrite.php`)*.
+4. Akses `http://localhost:8091` untuk katalog dinamis atau `http://localhost:8091/products` untuk halaman manajemen produk.
 
 ---
 

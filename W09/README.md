@@ -1,31 +1,26 @@
-# Tugas Pertemuan 9 - CodeIgniter 4 (MVC, Routing & View)
+# Tugas 9 - Pemrograman Berbasis Kerangka Kerja C
 
-Dokumentasi tugas pemrograman mingguan mata kuliah **Pemrograman Berbasis Kerangka Kerja (PBKK) Kelas C - 2026**, Departemen Teknik Informatika, Fakultas Teknologi Elektro dan Informatika Cerdas, Institut Teknologi Sepuluh Nopember Surabaya.
+## Deskripsi
+Assalamualaikum Warahmatullahi Wabarakatuh,
+
+Pada kuliah pertemuan kesembilan dalam kelas Pemrograman Berbasis Kerangka Kerja kelas C,
+Saya mempelajari pengembangan aplikasi web berbasis **PHP 8.2** menggunakan kerangka kerja **CodeIgniter 4**, penerapan arsitektur **MVC (Model-View-Controller)**, konfigurasi **Routing** dan **Filter Autentikasi**, serta perancangan **View** berbasis **Bootstrap 5**. Seluruh latihan dikerjakan dalam satu folder `W09/` dan terbagi menjadi dua bagian:
+1. **Hands-on 1 - Latihan 1 (`latihan1_rasa_resto`):** Aplikasi manajemen restoran **Rasa Resto** dengan fitur login, dashboard statistik menu, CRUD menu, serta unggah foto menu ke server.
+2. **Hands-on 2 - Latihan 2A (`latihan2a_siakad`) & Latihan 2B (`latihan2b_vaselle`):** Sistem Informasi Akademik (**SIAKAD ITS**) dengan pengelolaan Mahasiswa, Dosen, Mata Kuliah, KRS, konversi nilai otomatis, dan Transkrip IPS/IPK; serta aplikasi e-commerce dekorasi vas (**Vaselle**) dengan alur storefront, keranjang belanja session, checkout simulasi, dan panel admin.
 
 Untuk materi kuliah dapat diakses melalui link [Pengenalan CodeIgniter](https://fajarbaskoro.blogspot.com/2019/02/pbkk-2-pengenalan-framework-code-igniter.html), [MVC dan Routing CI](https://fajarbaskoro.blogspot.com/2021/05/mvc-dan-routing-ci.html), dan [View dengan CodeIgniter](https://fajarbaskoro.blogspot.com/2022/04/pbkk-view-dengan-code-igniter.html).
 
 ---
 
-## Deskripsi
+## Langkah Implementasi
 
-Tugas pertemuan ke-9 ini membahas pengenalan kerangka kerja **CodeIgniter 4**, penerapan arsitektur **MVC (Model-View-Controller)**, konfigurasi **Routing** dan **Filter Autentikasi**, serta perancangan **View** berbasis Bootstrap 5. Seluruh latihan dikerjakan dalam satu folder tugas `W09/` dan terbagi menjadi dua bagian utama:
-
-1. **Hands-on 1 - Latihan 1 (Rasa Resto):**
-   - Membangun aplikasi **Rasa Resto - Restaurant Management System** berbasis CodeIgniter 4 dan MySQL (`db_rasa_resto`).
-   - Menerapkan sistem autentikasi pengguna (`AuthController`, `AuthFilter`), halaman dashboard statistik menu, pengelolaan daftar menu restoran (CRUD), serta unggah foto menu.
-
-2. **Hands-on 2 - Latihan 2A (SIAKAD) & Latihan 2B (Vaselle):**
-   - **Latihan 2A - SIAKAD ITS:** Sistem Informasi Akademik berbasis CodeIgniter 4 dan MySQL (`db_siakad`) yang mengelola data Mahasiswa, Dosen, Mata Kuliah, Kartu Rencana Studi (KRS), Input & Konversi Nilai Otomatis, serta halaman Transkrip Nilai dengan perhitungan IPS per semester dan IPK kumulatif.
-   - **Latihan 2B - Vaselle:** Aplikasi e-commerce dekorasi vas dan home decor (`db_vaselle`) dengan pemisahan hak akses **Customer** (jelajah katalog, detail produk, keranjang belanja berbasis session, checkout simulasi, riwayat pesanan) dan **Admin** (dashboard metrik toko, CRUD produk, manajemen status pesanan).
-
----
-
-## Struktur Proyek
+### 1. Struktur Proyek (`W09/`)
+Ketiga proyek CodeIgniter 4 v4.5.5 disusun terpisah dalam subdirektori yang rapi agar masing-masing aplikasi dapat dijalankan secara independen:
 
 ```text
 W09/
 ├── assets/
-│   └── .gitkeep
+│   └── (tangkapan layar hasil program)
 ├── latihan1_rasa_resto/
 │   ├── app/
 │   │   ├── Config/ (App.php, Database.php, Filters.php, Routes.php)
@@ -39,18 +34,18 @@ W09/
 ├── latihan2a_siakad/
 │   ├── app/
 │   │   ├── Config/ (App.php, Database.php, Filters.php, Routes.php)
-│   │   ├── Controllers/ (AuthController, DashboardController, MahasiswaController, DosenController, MataKuliahController, KrsController, NilaiController, TranskripController)
+│   │   ├── Controllers/ (Auth, Dashboard, Mahasiswa, Dosen, MataKuliah, Krs, Nilai, Transkrip)
 │   │   ├── Filters/ (AuthFilter.php)
-│   │   ├── Models/ (UserModel, MahasiswaModel, DosenModel, MataKuliahModel, KrsModel, NilaiModel)
+│   │   ├── Models/ (User, Mahasiswa, Dosen, MataKuliah, Krs, Nilai)
 │   │   └── Views/ (auth/, dashboard/, dosen/, krs/, layouts/, mahasiswa/, matakuliah/, nilai/, transkrip/)
 │   ├── .env
 │   └── database.sql
 ├── latihan2b_vaselle/
 │   ├── app/
 │   │   ├── Config/ (App.php, Database.php, Filters.php, Routes.php)
-│   │   ├── Controllers/ (HomeController, AuthController, CartController, CheckoutController, OrderController, AdminController, AdminProductController, AdminOrderController)
+│   │   ├── Controllers/ (Home, Auth, Cart, Checkout, Order, Admin, AdminProduct, AdminOrder)
 │   │   ├── Filters/ (AuthFilter.php, AdminFilter.php)
-│   │   ├── Models/ (UserModel, ProductModel, OrderModel, OrderItemModel)
+│   │   ├── Models/ (User, Product, Order, OrderItem)
 │   │   └── Views/ (admin/, auth/, cart/, checkout/, home/, layouts/, orders/)
 │   ├── public/uploads/products/
 │   ├── .env
@@ -65,23 +60,127 @@ W09/
 
 ---
 
+### 2. Konfigurasi Environment, Routing & Filter Autentikasi
+Setiap aplikasi mengonfigurasi URL dasar, koneksi database MySQL (`MySQLi`), dan *filter* autentikasi untuk melindungi rute yang membutuhkan sesi login. Contoh konfigurasi pada `.env` dan `app/Filters/AuthFilter.php`:
+
+```ini
+CI_ENVIRONMENT = development
+
+app.baseURL = 'http://localhost:8081/'
+app.indexPage = ''
+
+database.default.hostname = localhost
+database.default.database = db_rasa_resto
+database.default.username = root
+database.default.password =
+database.default.DBDriver = MySQLi
+database.default.port = 3306
+```
+
+```php
+// app/Filters/AuthFilter.php
+public function before(RequestInterface $request, $arguments = null)
+{
+    if (! session()->get('logged_in')) {
+        return redirect()->to('/login')->with('error', 'Silakan login terlebih dahulu.');
+    }
+}
+```
+
+Filter tersebut didaftarkan sebagai alias `'auth'` di `app/Config/Filters.php`, lalu diterapkan pada grup rute terlindungi di `app/Config/Routes.php`.
+
+---
+
+### 3. Hands-on 1 - Latihan 1: Rasa Resto (`latihan1_rasa_resto`)
+1. **Skema Basis Data (`database.sql`):** Membuat database `db_rasa_resto` dengan tabel `users` dan `menus` (`Makanan`, `Minuman`, `Dessert`) lengkap dengan 5 data menu awal.
+2. **Model (`MenuModel.php`):** Mengelola tabel `menus` dengan `$useTimestamps = true` dan `$allowedFields = ['nama_menu', 'kategori', 'harga', 'deskripsi', 'foto']`.
+3. **Controller & Upload Foto (`MenuController.php`):** Menangani operasi CRUD serta validasi gambar maksimal 2 MB sebelum dipindahkan ke `public/uploads/menu/`:
+
+```php
+public function store()
+{
+    $rules = [
+        'nama_menu' => 'required|min_length[2]|max_length[120]',
+        'kategori'  => 'required|in_list[Makanan,Minuman,Dessert]',
+        'harga'     => 'required|integer|greater_than[0]',
+        'foto'      => 'permit_empty|is_image[foto]|max_size[foto,2048]',
+    ];
+
+    if (! $this->validate($rules)) {
+        return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+    }
+
+    $fotoName = null;
+    $file     = $this->request->getFile('foto');
+    if ($file && $file->isValid() && ! $file->hasMoved()) {
+        $fotoName = $file->getRandomName();
+        $file->move(FCPATH . 'uploads/menu', $fotoName);
+    }
+
+    (new MenuModel())->insert([
+        'nama_menu' => $this->request->getPost('nama_menu'),
+        'kategori'  => $this->request->getPost('kategori'),
+        'harga'     => (int) $this->request->getPost('harga'),
+        'deskripsi' => $this->request->getPost('deskripsi'),
+        'foto'      => $fotoName,
+    ]);
+
+    return redirect()->to('/menu')->with('success', 'Menu berhasil ditambahkan!');
+}
+```
+
+4. **Layout & View (`layouts/main.php`, `menu/index.php`):** Mengadopsi tata letak *sidebar* biru ala SB Admin dengan kartu ringkasan kategori pada `DashboardController::index()`.
+
+---
+
+### 4. Hands-on 2 - Latihan 2A: SIAKAD (`latihan2a_siakad`)
+1. **Skema Basis Data Relasional (`database.sql`):** Membuat database `db_siakad` dengan 6 tabel (`users`, `mahasiswa`, `dosen`, `mata_kuliah`, `krs`, `nilai`) serta relasi *Foreign Key* berantai (`ON DELETE CASCADE` dan `ON DELETE SET NULL`).
+2. **Konversi Nilai Otomatis (`Models/NilaiModel.php`):** Mengubah `nilai_angka` menjadi `nilai_huruf` (`A`, `AB`, `B`, `BC`, `C`, `D`, `E`) dan `bobot` secara konsisten saat input maupun pembaruan nilai:
+
+```php
+public static function konversiNilai(float $angka): array
+{
+    if ($angka >= 86) return ['A', 4.00];
+    if ($angka >= 76) return ['AB', 3.50];
+    if ($angka >= 66) return ['B', 3.00];
+    if ($angka >= 61) return ['BC', 2.50];
+    if ($angka >= 56) return ['C', 2.00];
+    if ($angka >= 41) return ['D', 1.00];
+    return ['E', 0.00];
+}
+```
+
+3. **Perhitungan IPS & IPK (`Controllers/TranskripController.php`):** Mengelompokkan hasil studi per `semester` dan `tahun_akademik`, lalu menghitung total mutu (`sks * bobot`) untuk memperoleh nilai IPS tiap semester dan IPK kumulatif mahasiswa.
+
+---
+
+### 5. Hands-on 2 - Latihan 2B: Vaselle (`latihan2b_vaselle`)
+1. **Skema Basis Data (`database.sql`):** Membuat database `db_vaselle` (`users`, `products`, `orders`, `order_items`) dengan 2 peran berbeda: `admin` dan `customer`.
+2. **Pemisahan Hak Akses (`Filters/AdminFilter.php`):** Memastikan rute `/admin/*` hanya dapat diakses oleh akun berstatus `admin`.
+3. **Keranjang Session & Checkout Simulasi (`CartController.php` & `CheckoutController.php`):** Menyimpan item keranjang pada `session()->get('cart')` dan memproses pesanan saat checkout sekaligus mengurangi stok produk:
+
+```php
+$orderId = $orderModel->insert([
+    'user_id'          => session()->get('user_id'),
+    'recipient_name'   => $this->request->getPost('recipient_name'),
+    'phone'            => $this->request->getPost('phone'),
+    'shipping_address' => $this->request->getPost('shipping_address'),
+    'notes'            => $this->request->getPost('notes'),
+    'payment_method'   => $this->request->getPost('payment_method'),
+    'total_amount'     => $total,
+    'status'           => 'Pending',
+]);
+```
+
+4. **Panel Admin (`AdminController.php`, `AdminProductController.php`, `AdminOrderController.php`):** Menampilkan ringkasan metrik toko (termasuk pendapatan dari pesanan berstatus `Selesai`), CRUD katalog produk, serta pembaruan status pesanan.
+
+---
+
 ## Panduan Menjalankan Aplikasi
 
-### 1. Prasyarat Lingkungan (XAMPP PHP 8.2 + MySQL)
-1. Buka file `C:\xampp\php\php.ini` dan pastikan ekstensi **`intl`** sudah aktif dengan menghapus tanda `;` pada baris:
-   ```ini
-   extension=intl
-   ```
-   *(Catatan: Apabila belum ingin mengubah `php.ini`, server lokal tetap dapat dijalankan langsung menggunakan flag `-d extension=intl` seperti pada contoh perintah alternatif di bawah).*
-2. Nyalakan modul **MySQL** melalui XAMPP Control Panel (pastikan berjalan pada host `localhost` port `3306` dengan user `root` tanpa password, atau sesuaikan file `.env` pada masing-masing proyek).
-
-### 2. Import Database SQL
-Import ketiga file skema dan data awal ke MySQL melalui phpMyAdmin atau terminal XAMPP:
-- [`latihan1_rasa_resto/database.sql`](latihan1_rasa_resto/database.sql) -> menghasilkan database `db_rasa_resto`
-- [`latihan2a_siakad/database.sql`](latihan2a_siakad/database.sql) -> menghasilkan database `db_siakad`
-- [`latihan2b_vaselle/database.sql`](latihan2b_vaselle/database.sql) -> menghasilkan database `db_vaselle`
-
-### 3. Menjalankan Server Lokal & Akun Login Default
+1. Buka `C:\xampp\php\php.ini` dan aktifkan ekstensi `intl` (`extension=intl`).
+2. Nyalakan **MySQL** di XAMPP Control Panel dan import ketiga file `database.sql` (`db_rasa_resto`, `db_siakad`, `db_vaselle`).
+3. Jalankan masing-masing server lokal dari folder proyek terkait:
 
 | Aplikasi | Folder Proyek | Perintah Jalankan (`spark`) | URL Akses | Akun Login Default |
 | :--- | :--- | :--- | :--- | :--- |
@@ -89,37 +188,13 @@ Import ketiga file skema dan data awal ke MySQL melalui phpMyAdmin atau terminal
 | **Latihan 2A - SIAKAD** | `W09/latihan2a_siakad` | `php spark serve --port=8082` | `http://localhost:8082` | `admin` / `admin123` |
 | **Latihan 2B - Vaselle** | `W09/latihan2b_vaselle` | `php spark serve --port=8083` | `http://localhost:8083` | Admin: `admin@vaselle.com` / `admin123`<br>Customer: `customer@vaselle.com` / `customer123` |
 
-*Alternatif apabila `extension=intl` belum diaktifkan di `php.ini` (dijalankan di dalam folder proyek masing-masing):*
-```powershell
-C:\xampp\php\php.exe -d extension=intl -S localhost:8081 -t public system/rewrite.php
-```
-
----
-
-## Ringkasan Arsitektur & Fitur Aplikasi
-
-### 1. Hands-on 1 - Latihan 1: Rasa Resto (`latihan1_rasa_resto`)
-- **Konfigurasi & Routing:** Mengamankan rute `/dashboard` dan `/menu/*` dengan `AuthFilter` agar pengguna yang belum login diarahkan ke `/login`.
-- **Manajemen Menu (CRUD + Upload):** Mendukung penambahan, pengubahan, dan penghapusan menu makanan, minuman, serta dessert lengkap dengan validasi unggah foto maksimal 2 MB ke `public/uploads/menu/`.
-- **Dashboard Statistik:** Menghitung ringkasan jumlah seluruh menu berdasarkan kategori secara langsung dari tabel `menus`.
-
-### 2. Hands-on 2A - Latihan 2A: SIAKAD (`latihan2a_siakad`)
-- **Master Data Akademik:** CRUD lengkap untuk entitas `mahasiswa`, `dosen`, dan `mata_kuliah` (relasi pengampu `dosen_id`).
-- **KRS & Input Nilai Otomatis:** Pengambilan KRS per semester dengan pencegahan duplikasi, serta input `nilai_angka` yang otomatis mengonversi ke `nilai_huruf` (`A`, `AB`, `B`, `BC`, `C`, `D`, `E`) dan `bobot` (`0.00 - 4.00`).
-- **Transkrip Nilai & IPK:** Halaman detail transkrip per mahasiswa mengelompokkan mata kuliah per tahun akademik dan semester, lengkap dengan perhitungan otomatis **IPS** dan **IPK**.
-
-### 3. Hands-on 2B - Latihan 2B: Vaselle (`latihan2b_vaselle`)
-- **Role-Based Access Control:** Menggunakan `AuthFilter` (pelanggan terautentikasi) dan `AdminFilter` (khusus pengelola toko pada rute `/admin/*`).
-- **Alur Belanja Customer:** Storefront publik bergaya minimalis, detail produk dengan stok real-time, keranjang belanja berbasis session, serta checkout dengan metode pembayaran simulasi (*Transfer Bank (Simulasi)* dan *Cash on Delivery (COD)*) yang langsung mengurangi stok dan mencatat transaksi ke `orders` dan `order_items`.
-- **Panel Admin:** Ringkasan total produk, total pesanan, jumlah pelanggan, serta total pendapatan dari pesanan berstatus `Selesai`, ditambah pengelolaan produk dan pembaruan status pesanan.
+*(Jika `extension=intl` belum diaktifkan di `php.ini`, gunakan: `C:\xampp\php\php.exe -d extension=intl -S localhost:808X -t public system/rewrite.php`).*
 
 ---
 
 ## Preview dan Hasil Eksekusi
 
-Berikut adalah dokumentasi tangkapan layar hasil pengujian aplikasi yang dibagi sesuai bagian Hands-on:
-
----
+Berikut adalah tangkapan layar pengujian masing-masing bagian *Hands-on*:
 
 ### Bagian 1 - Hands-on 1: Latihan 1 (Rasa Resto)
 
